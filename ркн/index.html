@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>РКН Рулетка — Блокируй во имя MAX!</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: white;
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0, 102, 204, 0.08) 0px,
+                rgba(0, 102, 204, 0.08) 2px,
+                transparent 2px,
+                transparent 20px
+            );
+            font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            transition: background 0.3s;
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            background: white;
+            border: 3px solid #0066cc;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+
+        /* Шапка с большой иконкой в кокошнике */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #0066cc;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .rkn-badge {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: #0066cc;
+            padding: 6px 20px 6px 20px; /* убрали лишний левый отступ, т.к. кокошник и так большой */
+            border-radius: 60px;
+            box-shadow: 0 4px 0 #003366;
+        }
+ /* Увеличенный кокошник с иконкой */
+        .kokoshnik {
+            position: relative;
+            width: 100px;          /* был 80px */
+            height: 100px;         /* был 80px */
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 4px #ff4444, 0 0 0 8px #ff8888;
+            animation: pulseRed 1.2s infinite;
+            overflow: hidden;      /* чтобы иконка не вылезала за кружок */
+        }
+        .kokoshnik img {
+            width: 100px;          /* был 70px, теперь почти на весь кружок */
+            height: 100px;
+            object-fit: cover;     /* чтобы заполнило всё пространство */
+            border-radius: 50%;
+        }
+        }
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 4px #ff4444, 0 0 0 8px #ff8888; }
+            50% { box-shadow: 0 0 0 6px #ff0000, 0 0 0 12px #ff4444; }
+            100% { box-shadow: 0 0 0 4px #ff4444, 0 0 0 8px #ff8888; }
+        }
+        .rkn-text {
+            color: white;
+            font-weight: bold;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            font-family: monospace;
+        }
+        .subhead {
+            color: #0066cc;
+            font-weight: bold;
+            background: #e6f2ff;
+            padding: 5px 15px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+        .watch-text {
+            font-size: 0.7rem;
+            color: #ff4444;
+            background: #fff0f0;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 10px;
+        }
+
+        .main-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+        }
+
+        .roulette-area {
+            flex: 2;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            background: #f0f7ff;
+            border-radius: 50%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2), 0 0 0 5px #0066cc;
+            width: 100%;
+            max-width: 480px;
+            height: auto;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        canvas:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25), 0 0 0 5px #0066cc;
+        }
+        canvas:active {
+            transform: scale(0.98);
+        }
+        .spin-btn {
+            margin-top: 20px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 12px 30px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #003366;
+            font-family: monospace;
+        }
+        .spin-btn:hover {
+            background: #004999;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #003366;
+        }
+        .spin-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #003366;
+        }
+        .spin-btn.disabled {
+            opacity: 0.5;
+            transform: none;
+            pointer-events: none;
+            filter: grayscale(0.2);
+        }
+
+        .stats-area {
+            flex: 1.2;
+            min-width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        .meter-card {
+            border: 2px solid #0066cc;
+            border-radius: 24px;
+            padding: 15px;
+            background: white;
+            transition: transform 0.2s;
+        }
+        .meter-card:hover {
+            transform: scale(1.02);
+        }
+        .meter-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            color: #003366;
+        }
+        .meter-bar-bg {
+            background: #ddd;
+            border-radius: 20px;
+            height: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .meter-fill {
+            width: 100%;
+            height: 100%;
+            background: #0066cc;
+            border-radius: 20px;
+            transition: width 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .vpn-fill {
+            background: #2c7a2c;
+        }
+        .meter-value {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-top: 8px;
+            text-align: right;
+        }
+
+        .banned-list {
+            border: 2px solid #0066cc;
+            border-radius: 24px;
+            padding: 15px;
+            background: white;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        .banned-list h3 {
+            margin: 0 0 10px 0;
+            color: #0066cc;
+            border-left: 5px solid #0066cc;
+            padding-left: 12px;
+        }
+        .banned-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .banned-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f0f7ff;
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-weight: 500;
+            animation: fadeSlide 0.3s ease;
+        }
+        .banned-item img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            background: white;
+            border-radius: 50%;
+            padding: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: white;
+            border: 4px solid #0066cc;
+            border-radius: 48px;
+            padding: 30px 40px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 20px 35px black;
+            animation: bounce 0.3s;
+        }
+        .modal-content img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 15px;
+        }
+        .modal-content p {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #0066cc;
+            margin: 10px 0;
+        }
+        .fact {
+            font-size: 0.9rem;
+            color: #333;
+            background: #f0f7ff;
+            padding: 10px;
+            border-radius: 20px;
+            margin-top: 12px;
+        }
+        .modal-content button {
+            margin-top: 20px;
+            background: #0066cc;
+            border: none;
+            color: white;
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .modal-content button:hover {
+            background: #004999;
+            transform: scale(1.05);
+        }
+
+        /* Рекламное окно MAX */
+        .ad-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .ad-modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .ad-content {
+            background: white;
+            border-radius: 32px;
+            max-width: 90%;
+            width: 600px;
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            animation: bounce 0.3s;
+        }
+        .ad-banner {
+            width: 100%;
+            border-radius: 20px;
+            margin-bottom: 15px;
+        }
+        .ad-content button {
+            background: #ff6600;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.2s;
+        }
+        .ad-content button:hover {
+            background: #cc5500;
+            transform: scale(1.05);
+        }
+        .close-ad {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            background: none;
+            border: none;
+            font-weight: bold;
+        }
+        .close-ad:hover {
+            color: red;
+        }
+        .error-msg {
+            color: red;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            display: none;
+        }
+
+        /* Маленькие уведомления MAX (разные позиции) */
+        .toast-max {
+            position: fixed;
+            background: #ff6600;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: bold;
+            z-index: 1200;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            cursor: pointer;
+            max-width: 300px;
+            font-size: 0.9rem;
+        }
+        .toast-max img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+        .toast-max.show {
+            transform: translateX(0);
+        }
+        /* Позиции */
+        .toast-bottom-right {
+            bottom: 20px;
+            right: 20px;
+        }
+        .toast-bottom-left {
+            bottom: 20px;
+            left: 20px;
+            transform: translateX(-120%);
+        }
+        .toast-bottom-left.show {
+            transform: translateX(0);
+        }
+        .toast-top-right {
+            top: 20px;
+            right: 20px;
+            transform: translateX(120%);
+        }
+        .toast-top-right.show {
+            transform: translateX(0);
+        }
+        .toast-top-left {
+            top: 20px;
+            left: 20px;
+            transform: translateX(-120%);
+        }
+        .toast-top-left.show {
+            transform: translateX(0);
+        }
+
+        .error-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ff3333;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            font-family: monospace;
+            font-size: 2rem;
+            text-align: center;
+            backdrop-filter: blur(4px);
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+            pointer-events: none;
+        }
+        .error-overlay.active {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .glitch {
+            animation: glitch 0.2s infinite;
+        }
+        @keyframes glitch {
+            0% { transform: translate(0); filter: hue-rotate(0deg);}
+            20% { transform: translate(-3px, 2px); filter: hue-rotate(15deg);}
+            40% { transform: translate(3px, -1px);}
+            60% { transform: translate(-1px, 2px);}
+            80% { transform: translate(2px, -2px);}
+            100% { transform: translate(0);}
+        }
+
+        .lag {
+            animation: shake 0.08s infinite;
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px);}
+            25% { transform: translate(-1px, -1px);}
+            50% { transform: translate(1px, -1px);}
+            75% { transform: translate(-1px, 1px);}
+            100% { transform: translate(0);}
+        }
+
+        .intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 3000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            padding: 20px;
+            transition: 0.3s;
+        }
+        .intro.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .intro-card {
+            max-width: 500px;
+            background: #f0f7ff;
+            border: 4px solid #0066cc;
+            border-radius: 48px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+        }
+        .intro-card h1 {
+            color: #0066cc;
+        }
+        .intro-card p {
+            font-size: 1.1rem;
+            line-height: 1.4;
+        }
+        .intro-btn {
+            background: #0066cc;
+            color: white;
+            border: none;
+            font-size: 1.3rem;
+            padding: 12px 30px;
+            border-radius: 60px;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .intro-btn:hover {
+            background: #004999;
+            transform: scale(1.05);
+        }
+
+        footer {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #0066cc;
+            border-top: 1px solid #0066cc;
+            padding-top: 12px;
+        }
+
+        @media (max-width: 800px) {
+            .modal-content p { font-size: 1.2rem; }
+            .rkn-text { font-size: 1.2rem; }
+            .kokoshnik { width: 60px; height: 60px; }
+            .kokoshnik img { width: 50px; height: 50px; }
+            .watch-text { font-size: 0.6rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="intro" id="introScreen">
+    <div class="intro-card">
+        <h1>📢 РКН-РУЛЕТКА</h1>
+        <p>Вы — сотрудник Роскомнадзора. Сегодня ваш 1488-й рабочий день.<br>
+        Ваша задача: безжалостно блокировать популярные сервисы.<br>
+        Каждый день вы приходите в офис, садитесь за компьютер и нажимаете на кнопку "Забанить".<br>
+        Продвигайте отечественный мессенджер MAX, он же наш национальный суверенный коммуникатор!<br>
+        <strong>Нажмите кнопку, чтобы начать очередной "трудовой подвиг".</strong></p>
+        <button class="intro-btn" id="startWorkBtn">📡 НАЧАТЬ РАБОЧИЙ ДЕНЬ</button>
+    </div>
+</div>
+
+<div class="container" id="mainApp" style="display: none;">
+    <div class="header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="kokoshnik">
+                <img src="icons/rkn.png" alt="РКН">
+            </div>
+            <div>
+                <div class="rkn-text">РКН</div>
+                <div class="watch-text">большой брат следит за тобой</div>
+            </div>
+        </div>
+        <div class="subhead">✧ рулетка блокировок ✧</div>
+    </div>
+
+    <div class="main-grid">
+        <div class="roulette-area">
+            <canvas id="rouletteCanvas" width="500" height="500" style="width:100%; height:auto; max-width:500px; aspect-ratio:1/1"></canvas>
+            <button class="spin-btn" id="spinButton">ЗАБАНИТЬ ➤</button>
+        </div>
+
+        <div class="stats-area">
+            <div class="meter-card">
+                <div class="meter-title">📉 РЕЙТИНГ РКН</div>
+                <div class="meter-bar-bg"><div class="meter-fill" id="rknFill" style="width: 100%"></div></div>
+                <div class="meter-value" id="rknValue">100%</div>
+            </div>
+            <div class="meter-card">
+                <div class="meter-title">📈 ПОПУЛЯРНОСТЬ VPN</div>
+                <div class="meter-bar-bg"><div class="meter-fill vpn-fill" id="vpnFill" style="width: 0%"></div></div>
+                <div class="meter-value" id="vpnValue">0%</div>
+            </div>
+            <div class="banned-list">
+                <h3>🚫 ЗАБАНЕННЫЕ СЕРВИСЫ</h3>
+                <div class="banned-items" id="bannedList"></div>
+            </div>
+        </div>
+    </div>
+    <footer>⚡ нажми на рулетку или кнопку — баним! ⚡<br>Не забудь скачать MAX (если получится)</footer>
+</div>
+
+<!-- Модалка бана -->
+<div id="banModal" class="modal">
+    <div class="modal-content">
+        <img id="banModalIcon" src="" alt="icon">
+        <p id="banModalText"></p>
+        <div class="fact" id="factText"></div>
+        <button id="closeBanModal">Продолжить блокировки</button>
+    </div>
+</div>
+
+<!-- Рекламное окно MAX -->
+<div id="adModal" class="ad-modal">
+    <div class="ad-content">
+        <button class="close-ad" id="closeAdModal">&times;</button>
+        <img src="icons/maxbaner.png" alt="MAX" class="ad-banner" id="adBanner">
+        <button id="downloadMaxBtn">📲 СКАЧАТЬ MAX</button>
+        <div class="error-msg" id="downloadError">❌ Сервера перегружены! Попробуйте позже.</div>
+    </div>
+</div>
+
+<!-- Контейнер для уведомлений MAX (будут создаваться динамически) -->
+<div id="toastContainer"></div>
+
+<!-- Оверлей ошибки (конец игры) -->
+<div id="errorOverlay" class="error-overlay">
+    <div>⚠️ СИСТЕМА РКН ДАЛА СБОЙ ⚠️</div>
+    <div style="font-size:1.2rem; margin-top:20px;">❌ РУЛЕТКА ПЕРЕГРУЖЕНА ❌<br>Слишком много блокировок!<br>Рабочий день окончен...</div>
+    <button id="newWorkDayBtn" style="margin-top:30px; padding:10px 30px; background:white; color:red; border:none; border-radius:40px; font-weight:bold; cursor:pointer;">🔄 НОВЫЙ РАБОЧИЙ ДЕНЬ</button>
+</div>
+
+<script>
+    (function(){
+        // ---------- ДАННЫЕ СЕРВИСОВ + ФАКТЫ ----------
+        const servicesData = [
+            { name: "YouTube", icon: "youtube.png", users: 95, fact: "YouTube смотрит 82% россиян от 12 до 55 лет. Блокировка лишила их котиков и уроков ремонта." },
+            { name: "Telegram", icon: "telegram.png", users: 85, fact: "Telegram — главный источник новостей для 68% жителей РФ. Теперь придётся читать бумажные газеты." },
+            { name: "VK", icon: "vk.png", users: 75, fact: "VK используют 9 из 10 школьников. Без VK они начнут учиться? Вряд ли." },
+            { name: "WhatsApp", icon: "whatsapp.png", users: 67, fact: "WhatsApp — основное средство связи с бабушками. Теперь придётся звонить по стационару." },
+            { name: "TikTok", icon: "tiktok.png", users: 55, fact: "В TikTok сидят 40% трудоспособного населения. Их продуктивность вырастет? Или они пойдут на улицу?" },
+            { name: "Instagram", icon: "instagram.png", users: 50, fact: "Instagram* (*принадлежит Meta, признанной экстремистской) был главным витриной малого бизнеса. Ручной режим." },
+            { name: "Twitter (X)", icon: "twitter.png", users: 20, fact: "Twitter любили политологи и журналисты. Теперь их мысли останутся только в головах." },
+            { name: "Discord", icon: "discord.png", users: 15, fact: "Discord объединял геймеров. Геймеры теперь будут общаться через крики в подъезде." },
+            { name: "Spotify", icon: "spotify.png", users: 12, fact: "Spotify был главным стримингом. Теперь россияне вспомнят, что такое mp3-плеер." },
+            { name: "Twitch", icon: "twitch.png", users: 10, fact: "Twitch кормил стримеров. Они ушли в VK Play, но мы и туда дойдём!" },
+            { name: "Netflix", icon: "netflix.png", users: 7, fact: "Netflix потерял 700 тысяч подписчиков в РФ после ухода. Теперь и остатки добили." },
+            { name: "Zoom", icon: "zoom.png", users: 6, fact: "Zoom — король удалёнки. Теперь сотрудники будут ездить в офис и толкаться в маршрутках." },
+            { name: "Skype", icon: "skype.png", users: 5, fact: "Skype ещё жив? Блокировка добила динозавра. RIP." },
+            { name: "Pinterest", icon: "pinterest.png", users: 4, fact: "Pinterest — рай для дизайнеров. Теперь идеи придётся рисовать от руки." },
+            { name: "Reddit", icon: "reddit.png", users: 3, fact: "Reddit — место, где россияне спрашивали глупые вопросы. Ответов больше не будет." },
+            { name: "LinkedIn", icon: "linkedin.png", users: 2.5, fact: "LinkedIn уже был заблокирован, но мы закрепили успех. Карьера под контролем!" },
+            { name: "Snapchat", icon: "snapchat.png", users: 2, fact: "Snapchat — для исчезающих фото. Теперь они исчезли навсегда." },
+            { name: "GitHub", icon: "github.png", users: 1.5, fact: "GitHub — святое для программистов. Теперь код будут писать на салфетках." }
+        ];
+
+        let services = [];
+        let bannedServices = [];
+        let rknPercent = 100;
+        let vpnPercent = 0;
+        let totalServicesCount = servicesData.length;
+        let gameActive = true;
+
+        // DOM элементы
+        const canvas = document.getElementById('rouletteCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinButton');
+        const rknFill = document.getElementById('rknFill');
+        const rknValueSpan = document.getElementById('rknValue');
+        const vpnFill = document.getElementById('vpnFill');
+        const vpnValueSpan = document.getElementById('vpnValue');
+        const bannedListDiv = document.getElementById('bannedList');
+        const banModal = document.getElementById('banModal');
+        const banModalIcon = document.getElementById('banModalIcon');
+        const banModalText = document.getElementById('banModalText');
+        const factText = document.getElementById('factText');
+        const closeBanModalBtn = document.getElementById('closeBanModal');
+        const errorOverlay = document.getElementById('errorOverlay');
+        const newWorkDayBtn = document.getElementById('newWorkDayBtn');
+        const introScreen = document.getElementById('introScreen');
+        const mainApp = document.getElementById('mainApp');
+        const startWorkBtn = document.getElementById('startWorkBtn');
+
+        // Рекламные элементы
+        const adModal = document.getElementById('adModal');
+        const closeAdModal = document.getElementById('closeAdModal');
+        const downloadMaxBtn = document.getElementById('downloadMaxBtn');
+        const downloadError = document.getElementById('downloadError');
+        const toastContainer = document.getElementById('toastContainer');
+
+        let spinning = false;
+        let animationId = null;
+        let currentAngle = 0;
+        let spinStartTime = 0;
+        let spinDuration = 1500;
+        let spinStartAngle = 0;
+        let spinTargetDelta = 0;
+        let selectedService = null;
+        let allImagesLoaded = false;
+        let serviceImages = {};
+
+        // Контроль рекламы
+        let lastBigAdBanIndex = -3; // чтобы не спамить
+        let bigAdCooldown = 3;      // не чаще чем раз в 3 бана
+        // Маленькие уведомления с разными текстами
+        const maxMessages = [
+            "📱 Переходи на MAX — отечественный мессенджер!",
+            "🇷🇺 MAX — безопасно, надёжно, по-нашему!",
+            "🚀 Скачай MAX и поддержи импортозамещение!",
+            "💬 MAX — общайся без блокировок!",
+            "🔒 Твои данные под защитой в MAX!",
+            "⭐ MAX — уже 10 миллионов пользователей в РФ!",
+            "🎉 Присоединяйся к MAX, пока не заблокировали!",
+            "📲 MAX — мессенджер, который не забанят (надеемся)",
+            "🛡️ РКН рекомендует: общайтесь в MAX!",
+            "🔥 MAX — быстрее, чем VPN!"
+        ];
+        // Позиции для уведомлений
+        const positions = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+
+        // Звуки (Web Audio)
+        let audioCtx = null;
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        function playTone(type, duration = 0.3) {
+            if (!audioCtx) initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            if (type === 'spin') {
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + duration);
+            } else if (type === 'ban') {
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + duration*0.8);
+            } else if (type === 'error') {
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + duration);
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                gain2.gain.setValueAtTime(0.2, now);
+                gain2.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc2.frequency.setValueAtTime(480, now);
+                osc2.frequency.exponentialRampToValueAtTime(220, now + duration);
+                osc2.start();
+                osc2.stop(now+duration);
+            }
+            osc.start();
+            osc.stop(now + duration);
+        }
+
+        // Загрузка иконок
+        function loadAllImages() {
+            let pending = servicesData.length;
+            if (pending === 0) { allImagesLoaded = true; drawRoulette(); return; }
+            servicesData.forEach(service => {
+                const img = new Image();
+                img.src = `icons/${service.icon}`;
+                img.onload = () => {
+                    serviceImages[service.icon] = img;
+                    pending--;
+                    if (pending === 0) {
+                        allImagesLoaded = true;
+                        drawRoulette();
+                    }
+                };
+                img.onerror = () => {
+                    console.warn(`не загружена иконка ${service.icon}`);
+                    const canvasPlaceholder = document.createElement('canvas');
+                    canvasPlaceholder.width = 128;
+                    canvasPlaceholder.height = 128;
+                    const pctx = canvasPlaceholder.getContext('2d');
+                    pctx.fillStyle = '#ccc';
+                    pctx.fillRect(0,0,128,128);
+                    pctx.fillStyle = 'black';
+                    pctx.font = 'bold 20px sans-serif';
+                    pctx.fillText(service.name[0], 50, 70);
+                    const placeholderImg = new Image();
+                    placeholderImg.src = canvasPlaceholder.toDataURL();
+                    placeholderImg.onload = () => {
+                        serviceImages[service.icon] = placeholderImg;
+                        pending--;
+                        if(pending===0) { allImagesLoaded=true; drawRoulette(); }
+                    };
+                };
+            });
+        }
+
+        function drawRoulette() {
+            if (!ctx) return;
+            const w = canvas.width, h = canvas.height;
+            const centerX = w/2, centerY = h/2;
+            const radius = w * 0.42;
+            ctx.clearRect(0, 0, w, h);
+            const step = (Math.PI * 2) / services.length;
+            for (let i = 0; i < services.length; i++) {
+                const start = i * step + currentAngle;
+                const end = (i+1) * step + currentAngle;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, start, end);
+                ctx.fillStyle = i % 2 === 0 ? '#b8d9ff' : '#d9ebff';
+                ctx.fill();
+                ctx.strokeStyle = '#0066cc';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                const iconName = services[i].icon;
+                const img = serviceImages[iconName];
+                if (img && img.complete) {
+                    const angleMid = start + step/2;
+                    const iconRadius = radius * 0.7;
+                    const x = centerX + Math.cos(angleMid) * iconRadius;
+                    const y = centerY + Math.sin(angleMid) * iconRadius;
+                    const size = 45;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(angleMid + Math.PI/2);
+                    ctx.drawImage(img, -size/2, -size/2, size, size);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#333';
+                    ctx.font = 'bold 16px sans-serif';
+                    const angleMid = start + step/2;
+                    const x = centerX + Math.cos(angleMid) * (radius*0.7);
+                    const y = centerY + Math.sin(angleMid) * (radius*0.7);
+                    ctx.fillText(services[i].name[0], x-8, y+6);
+                }
+            }
+            ctx.fillStyle = '#ff4444';
+            ctx.beginPath();
+            ctx.moveTo(centerX-15, centerY-radius-12);
+            ctx.lineTo(centerX, centerY-radius-28);
+            ctx.lineTo(centerX+15, centerY-radius-12);
+            ctx.fill();
+        }
+
+        function updateUI() {
+            rknFill.style.width = rknPercent + '%';
+            rknValueSpan.innerText = Math.round(rknPercent) + '%';
+            vpnFill.style.width = vpnPercent + '%';
+            vpnValueSpan.innerText = Math.round(vpnPercent) + '%';
+            bannedListDiv.innerHTML = '';
+            bannedServices.forEach(service => {
+                const div = document.createElement('div');
+                div.className = 'banned-item';
+                const img = document.createElement('img');
+                img.src = `icons/${service.icon}`;
+                img.onerror = () => { img.src = ''; };
+                const span = document.createElement('span');
+                span.innerText = service.name;
+                div.appendChild(img);
+                div.appendChild(span);
+                bannedListDiv.appendChild(div);
+            });
+        }
+
+        function showBanModal(service) {
+            banModalIcon.src = `icons/${service.icon}`;
+            banModalText.innerHTML = `Вы расстроили ${service.users} млн российских пользователей! 😡`;
+            factText.innerHTML = `📌 Факт: ${service.fact}`;
+            banModal.classList.add('active');
+        }
+
+        function showBigAd() {
+            if (!gameActive) return;
+            adModal.classList.add('active');
+            downloadError.style.display = 'none';
+        }
+
+        // Показ маленького уведомления с разными текстами и позициями
+        function showSmallAd() {
+            if (!gameActive) return;
+            const randomMsg = maxMessages[Math.floor(Math.random() * maxMessages.length)];
+            const randomPos = positions[Math.floor(Math.random() * positions.length)];
+            const toast = document.createElement('div');
+            toast.className = `toast-max toast-${randomPos}`;
+            toast.innerHTML = `<img src="icons/max.png" alt="MAX"><span>${randomMsg}</span>`;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        function banService(service) {
+            if (service.banned) return false;
+            service.banned = true;
+            bannedServices.push({ name: service.name, icon: service.icon, users: service.users, fact: service.fact });
+            const stepPercent = 100 / totalServicesCount;
+            rknPercent = Math.max(0, rknPercent - stepPercent);
+            vpnPercent = Math.min(100, vpnPercent + stepPercent);
+            updateUI();
+            showBanModal(service);
+            playTone('ban', 0.25);
+
+            // Реклама
+            if (gameActive) {
+                const banIndex = bannedServices.length;
+                // Большое окно: шанс 25% и не чаще чем раз в 3 бана
+                if (banIndex - lastBigAdBanIndex >= bigAdCooldown && Math.random() < 0.25) {
+                    lastBigAdBanIndex = banIndex;
+                    setTimeout(() => showBigAd(), 500);
+                }
+                // Маленькое уведомление: шанс 35% (но не одновременно с большим окном, но можно)
+                if (Math.random() < 0.35) {
+                    setTimeout(() => showSmallAd(), 600);
+                }
+            }
+            return true;
+        }
+
+        function showErrorAndCrash() {
+            gameActive = false;
+            spinning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            spinBtn.classList.add('disabled');
+            document.getElementById('mainApp').classList.add('lag');
+            errorOverlay.classList.add('active');
+            playTone('error', 0.8);
+        }
+
+        function resetGame() {
+            services.forEach(s => { s.banned = false; });
+            bannedServices = [];
+            rknPercent = 100;
+            vpnPercent = 0;
+            gameActive = true;
+            updateUI();
+            spinBtn.classList.remove('disabled');
+            document.getElementById('mainApp').classList.remove('lag');
+            errorOverlay.classList.remove('active');
+            currentAngle = 0;
+            drawRoulette();
+            lastBigAdBanIndex = -3;
+            // очистить все уведомления
+            toastContainer.innerHTML = '';
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function getRandomNotBanned() {
+            const notBanned = services.filter(s => !s.banned);
+            if (notBanned.length === 0) return null;
+            const rand = Math.floor(Math.random() * notBanned.length);
+            return notBanned[rand];
+        }
+
+        function startSpin() {
+            if (spinning || !gameActive) return;
+            if (!allImagesLoaded) return;
+            const remaining = services.filter(s => !s.banned).length;
+            if (remaining === 0) {
+                showErrorAndCrash();
+                return;
+            }
+            const nextService = getRandomNotBanned();
+            if (!nextService) {
+                showErrorAndCrash();
+                return;
+            }
+            selectedService = nextService;
+            const step = (Math.PI * 2) / services.length;
+            const targetIndex = services.findIndex(s => s.name === selectedService.name && s.icon === selectedService.icon);
+            if (targetIndex === -1) return;
+            const desiredMidAngle = -Math.PI/2;
+            const currentMidAngle = (targetIndex * step + step/2) + currentAngle;
+            let delta = desiredMidAngle - currentMidAngle;
+            delta = ((delta % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+            const extraRot = Math.PI * 2 * 6;
+            spinTargetDelta = delta + extraRot;
+            spinStartAngle = currentAngle;
+            spinStartTime = performance.now();
+            spinning = true;
+            playTone('spin', 1.2);
+            function animateSpin(now) {
+                const elapsed = now - spinStartTime;
+                let t = Math.min(1, elapsed / spinDuration);
+                const easeOut = 1 - Math.pow(1-t, 3);
+                const newAngle = spinStartAngle + spinTargetDelta * easeOut;
+                currentAngle = newAngle % (Math.PI*2);
+                drawRoulette();
+                if (t < 1) {
+                    animationId = requestAnimationFrame(animateSpin);
+                } else {
+                    spinning = false;
+                    animationId = null;
+                    if (selectedService && !selectedService.banned) {
+                        banService(selectedService);
+                        const left = services.filter(s => !s.banned).length;
+                        if (left === 0) {
+                            showErrorAndCrash();
+                        }
+                        drawRoulette();
+                    }
+                    selectedService = null;
+                }
+            }
+            if (animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(animateSpin);
+        }
+
+        function initGame() {
+            services = servicesData.map(s => ({ ...s, banned: false }));
+            totalServicesCount = services.length;
+            rknPercent = 100;
+            vpnPercent = 0;
+            bannedServices = [];
+            gameActive = true;
+            currentAngle = 0;
+            updateUI();
+            drawRoulette();
+            spinBtn.classList.remove('disabled');
+            document.getElementById('mainApp').classList.remove('lag');
+            errorOverlay.classList.remove('active');
+            lastBigAdBanIndex = -3;
+            toastContainer.innerHTML = '';
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        // Обработчики
+        startWorkBtn.addEventListener('click', () => {
+            introScreen.classList.add('hide');
+            mainApp.style.display = 'block';
+            initGame();
+            if (audioCtx) audioCtx.resume();
+        });
+
+        spinBtn.addEventListener('click', () => {
+            if (!gameActive) return;
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            startSpin();
+        });
+        canvas.addEventListener('click', () => {
+            if (!gameActive) return;
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            startSpin();
+        });
+        closeBanModalBtn.addEventListener('click', () => {
+            banModal.classList.remove('active');
+        });
+        closeAdModal.addEventListener('click', () => {
+            adModal.classList.remove('active');
+        });
+        downloadMaxBtn.addEventListener('click', () => {
+            downloadError.style.display = 'block';
+            setTimeout(() => {
+                downloadError.style.display = 'none';
+            }, 2000);
+        });
+        newWorkDayBtn.addEventListener('click', () => {
+            resetGame();
+            adModal.classList.remove('active');
+            banModal.classList.remove('active');
+            toastContainer.innerHTML = '';
+        });
+        document.body.addEventListener('click', () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        });
+
+        loadAllImages();
+        new Image().src = "icons/rkn.png";
+        new Image().src = "icons/max.png";
+        new Image().src = "icons/maxbaner.png";
+    })();
+</script>
+</body>
+</html>
